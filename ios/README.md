@@ -57,8 +57,9 @@ The desktop server’s start/stop controls and macOS menu bar have no correspond
 - `WiiMTIDAL/PlayerViews.swift` implements Now Playing, the mini-player, progress and volume controls, current-album access, and settings.
 - `WiiMTIDAL/CatalogView.swift` preserves both login flows and implements albums and history. `SearchResultsView.swift` implements desktop-style grouping, filters, and release ordering.
 - `WiiMTIDAL/WiiMClient.swift` implements the same WiiM HTTP commands and UPnP queue format as the desktop. Status position/duration are milliseconds; seek commands are seconds. Self-signed TLS is accepted only for the chosen private IP, with session certificate pinning.
-- `WiiMTIDAL/WiiMDiscovery.swift` resolves Bonjour services. `catalog_bridge.py` calls shared catalog and UPnP description code on a serialized worker.
-- `WiiMTIDAL/LockScreenPlayer.swift` manages Live Activity lifecycle and background commands against the shared player model. `WiiMActivity.swift` shares the activity data and intent declaration with the `WiiMWidget` extension. A stale activity cannot control a different selected speaker.
+- `WiiMTIDAL/WiiMDiscovery.swift` resolves Bonjour services. `catalog_bridge.py` calls the shared catalog and UPnP description code.
+- `WiiMTIDAL/Catalog.swift` defines the catalog models and typed requests. `WiiMTIDAL/PythonCatalog.swift` imports the bundled Python framework directly and owns interpreter startup, the serial worker, private storage, and CPython reference management. Only the action name and JSON data cross the Swift bridge API.
+- `WiiMTIDAL/LockScreenPlayer.swift` manages Live Activity lifecycle and background commands against the shared player model. `WiiMActivity.swift` shares the activity data and intent declaration with the `WiiMWidget` extension. A stale activity cannot control a different selected speaker. While WiiM reports loading after a lock-screen action, the app checks playback up to three more times without repeating the command. A lingering loading state expires after five seconds and prompts a refresh.
 - `prepare-python.sh` and `bundle-python.sh` prepare and embed CPython and `tidalapi`. Rerun preparation after changing requirements. Tokens remain in private, backup-excluded application storage.
 
 ## Verification
@@ -70,7 +71,7 @@ PYTHONPATH=src .venv/bin/python -m unittest discover -s ios/tests -p 'test_*.py'
 bash ios/tests/run.sh
 ```
 
-The native test script requires Xcode and an iOS 27 Simulator runtime. It creates a disposable project and Simulator, injects mock catalog/device responses only into that copy, and runs model, transport and UI tests, including long-album scrolling and background Live Activity controls. It leaves logs and screenshots under the printed temporary directory, then removes the Simulator. No mock code is included in the normal app target.
+The native test script requires Xcode and an iOS 27 Simulator runtime. It creates a disposable project and Simulator, injects mock catalog/device responses only into that copy, and runs model, transport and UI tests, including long-album scrolling and background Live Activity controls. It leaves logs and screenshots under the printed temporary directory, then removes the Simulator. The embedded catalog test calls the real bundled interpreter with no saved session. No mock code is included in the normal app target.
 
 Build the real app for Simulator with:
 

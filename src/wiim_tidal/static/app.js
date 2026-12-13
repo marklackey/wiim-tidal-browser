@@ -353,12 +353,21 @@ async function submitPlayback() {
     }
 }
 const trackResolutionCache=new Map();let currentTrackId='';
+function bitrateLabel(raw, unit) {
+    const rate = String(raw ?? '').trim();
+    const value = Number(rate);
+    if (!Number.isFinite(value) || value <= 0) return '';
+    const reported = String(unit ?? '').trim();
+    if (reported) return rate + ' ' + reported;
+    // Treat unitless WiiM readings as kbps.
+    return value < 1000 ? rate + ' kbps' : (value / 1000).toLocaleString(undefined, {maximumFractionDigits: 3}) + ' Mbps';
+}
 function deviceAudio(m,resolution){
     const parts=[];
     if(resolution)parts.push(`${resolution.bits}-bit / ${(resolution.hz/1000).toFixed(1)} kHz`);
     else if (catalogResolution) parts.push('Track resolution unavailable');
-    const rate=m.bitRate??m.bitrate??m.bit_rate;
-    if(Number(rate)>0)parts.push(`Bitrate: ${rate}${m.bitrateUnit?' '+m.bitrateUnit:''}`);
+    const rate=bitrateLabel(m.bitRate??m.bitrate??m.bit_rate, m.bitrateUnit);
+    if(rate)parts.push(`Bitrate: ${rate}`);
     else parts.push(`Bitrate not reported by ${playerName}`);
     return parts.join(' · ');
 }

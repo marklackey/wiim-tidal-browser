@@ -46,7 +46,7 @@ testables = []
 for i, name in enumerate(['PlayerTests', 'PlayerUITests']):
     ids = [f'C00000000000000000000{i+1}{j:02X}' for j in range(1, 8)]
     ref, build, product, phase, target, config, configlist = ids
-    settings = '' if i else 'BUNDLE_LOADER = "$(TEST_HOST)"; TEST_HOST = "$(BUILT_PRODUCTS_DIR)/WiiMTIDAL.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/WiiMTIDAL";'
+    settings = '' if i else 'SWIFT_INCLUDE_PATHS = "$(inherited) $(BUILT_PRODUCTS_DIR)/Python.framework/Headers"; BUNDLE_LOADER = "$(TEST_HOST)"; TEST_HOST = "$(BUILT_PRODUCTS_DIR)/WiiMTIDAL.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/WiiMTIDAL";'
     kind = 'ui-testing' if i else 'unit-test'
     objects += [
         f'{ref} = {{isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = {name}.swift; sourceTree = "<group>"; }};',
@@ -66,7 +66,7 @@ s = s.replace('objects = {', 'objects = {\n' + '\n'.join(objects), 1)
 pbx.write_text(s)
 appref = '<BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="A0000000000000000000000B" BuildableName="WiiMTIDAL.app" BlueprintName="WiiMTIDAL" ReferencedContainer="container:WiiMTIDAL.xcodeproj"/>'
 scheme = f'''<?xml version="1.0" encoding="UTF-8"?>
-<Scheme version="1.7"><BuildAction parallelizeBuildables="NO" buildImplicitDependencies="YES"><BuildActionEntries>
+<Scheme version="1.7"><BuildAction parallelizeBuildables="YES" buildImplicitDependencies="YES"><BuildActionEntries>
 <BuildActionEntry buildForTesting="YES" buildForRunning="YES" buildForProfiling="NO" buildForArchiving="NO" buildForAnalyzing="NO">{appref}</BuildActionEntry>
 {''.join(entries)}</BuildActionEntries></BuildAction>
 <TestAction buildConfiguration="Debug" shouldUseLaunchSchemeArgsEnv="NO"><MacroExpansion>{appref}</MacroExpansion><Testables>{''.join(testables)}</Testables></TestAction></Scheme>'''

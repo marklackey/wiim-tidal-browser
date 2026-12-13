@@ -142,7 +142,6 @@ enum TIDALCatalogClient {
         var errorDescription: String? { error }
     }
 
-    private static let worker = DispatchQueue(label: "org.wiimtidal.catalog", qos: .userInitiated)
     @MainActor private static var resolutions: [String: CatalogResolution] = [:]
     @MainActor private static var resolutionRequests: [String: Task<CatalogResolution, Error>] = [:]
 
@@ -212,26 +211,7 @@ enum TIDALCatalogClient {
     private static func call<Result: Decodable>(_ action: String, _ parameters: [String: Any] = [:],
                                                 as resultType: Result.Type) async throws -> Result {
         let request = try JSONSerialization.data(withJSONObject: parameters)
-        let data: Data = try await withCheckedThrowingContinuation { continuation in
-            worker.async {
-                do {
-                    let applicationSupport = try FileManager.default.url(for: .applicationSupportDirectory,
-                        in: .userDomainMask, appropriateFor: nil, create: true)
-                    var directory = applicationSupport.appending(path: "TIDAL", directoryHint: .isDirectory)
-                    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true,
-                                                           attributes: [.posixPermissions: 0o700])
-                    var values = URLResourceValues()
-                    values.isExcludedFromBackup = true
-                    try directory.setResourceValues(values)
-                    guard let response = ReadTIDALCatalog(action, request, directory.path) else {
-                        throw Failure(error: "The TIDAL catalog could not start.")
-                    }
-                    continuation.resume(returning: response)
-                } catch {
-                    continuation.resume(throwing: error)
-                }
-            }
-        }
+        let data = try await PythonCatalog.send(action, request: request)
         try Task.checkCancellation()
         let decoder = JSONDecoder()
         if let failure = try? decoder.decode(Failure.self, from: data) { throw failure }

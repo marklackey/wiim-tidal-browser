@@ -82,6 +82,7 @@ private struct WiiMLockScreenControls: View {
                 .foregroundStyle(prominent ? Color.black : Color.white)
                 .background(prominent ? Color.mint : .white.opacity(0.08), in: Circle())
         }
+        .id(action.rawValue)
         .accessibilityLabel(label)
     }
 }

@@ -182,7 +182,7 @@ final class PlayerModel {
 
     func control(_ command: PlayerCommand) async {
         guard canControl else { return }
-        await perform("Updating playback…") { player in
+        await perform("Updating playback…", command: command) { player in
             try await player.control(command)
             // Reflect acknowledged commands immediately, then reconcile with the device.
             if var now = self.nowPlaying {
@@ -202,7 +202,8 @@ final class PlayerModel {
         }
     }
 
-    private func perform(_ label: String, action: (any WiiMTransport) async throws -> Void) async {
+    private func perform(_ label: String, command: PlayerCommand? = nil,
+                         action: (any WiiMTransport) async throws -> Void) async {
         guard let address, operation == nil else { return }
         revision += 1 // Invalidate a status poll that began before this command.
         operation = label
@@ -213,10 +214,20 @@ final class PlayerModel {
         do {
             try await action(player)
             do {
-                let status = try await player.nowPlaying()
+                var status = try await player.nowPlaying()
+                // WiiM may acknowledge a seek before curpos catches up. Retry only the read.
+                if case .seek(let target) = command {
+                    for delay in [350, 650] {
+                        guard status.trackID == nowPlaying?.trackID,
+                              status.position.map({ abs($0 - Double(target)) > 2 }) ?? true else { break }
+                        try await Task.sleep(for: .milliseconds(delay))
+                        status = try await player.nowPlaying()
+                    }
+                }
                 nowPlaying = status
                 connection = .connected
-            } catch { markUnavailable() }
+            } catch is CancellationError { return }
+            catch { markUnavailable() }
         } catch is CancellationError {
         } catch {
             if error is URLError { markUnavailable() }

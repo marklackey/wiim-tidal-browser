@@ -77,8 +77,8 @@ struct PlayerView: View {
                         if player.resolutionAvailable, let id = player.nowPlaying?.trackID.flatMap(Int.init), id > 0 {
                             ResolutionRow(id: id, track: true).id(id)
                         }
-                        if let rate = player.nowPlaying?.bitrate, let value = Double(rate), value > 0 {
-                            Text("WiiM bitrate · \(rate)\(player.nowPlaying?.bitrateUnit.map { " " + $0 } ?? "")")
+                        if let rate = player.nowPlaying?.bitrateLabel {
+                            Text("WiiM bitrate · \(rate)")
                                 .font(.caption).foregroundStyle(.secondary)
                         } else if player.nowPlaying != nil {
                             Text("Bitrate not reported by WiiM").font(.caption).foregroundStyle(.secondary)
@@ -208,21 +208,51 @@ struct MiniPlayer: View {
 
 private struct PlaybackProgress: View {
     let player: PlayerModel
+    @GestureState private var dragging: Double?
     @State private var scrubPosition: Double?
+
+    @Environment(\.layoutDirection) private var layoutDirection
+
+    private func seek(to position: Double) {
+        scrubPosition = position
+        Task {
+            await player.control(.seek(Int(position.rounded())))
+            scrubPosition = nil
+        }
+    }
+
+    private func scrubSurface(duration: Double) -> some View {
+        GeometryReader { geometry in
+            let width = max(1, geometry.size.width)
+            let time = { (point: CGPoint) in
+                let fraction = min(1, max(0, point.x / width))
+                return duration * (layoutDirection == .rightToLeft ? 1 - fraction : fraction)
+            }
+            Color.clear.contentShape(Rectangle())
+                .onTapGesture { point in seek(to: time(point)) }
+                .simultaneousGesture(DragGesture(minimumDistance: 8)
+                    .updating($dragging) { drag, position, _ in
+                        guard abs(drag.translation.width) > abs(drag.translation.height) else { return }
+                        position = time(drag.location)
+                    }
+                    .onEnded { drag in
+                        guard abs(drag.translation.width) > abs(drag.translation.height) else { return }
+                        seek(to: time(drag.location))
+                    })
+                .accessibilityHidden(true)
+        }
+    }
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
             let duration = player.nowPlaying?.duration ?? 0
-            let position = min(duration, scrubPosition ?? player.nowPlaying?.elapsed(at: context.date) ?? 0)
+            let elapsed = min(duration, player.nowPlaying?.elapsed(at: context.date) ?? 0)
+            let position = dragging ?? scrubPosition ?? elapsed
             VStack(spacing: 2) {
-                Slider(value: Binding(get: { position }, set: { scrubPosition = $0 }), in: 0...max(1, duration)) { editing in
-                    if !editing, let position = scrubPosition {
-                        Task {
-                            await player.control(.seek(Int(position)))
-                            scrubPosition = nil
-                        }
-                    }
-                }
+                // Keep the native adjustable control for accessibility. Touch uses absolute track time.
+                Slider(value: Binding(get: { dragging ?? scrubPosition ?? elapsed }, set: seek),
+                       in: 0...max(1, duration))
+                .overlay { scrubSurface(duration: duration) }
                 .disabled(!player.canControl || duration <= 0 || player.nowPlaying?.position == nil)
                 .accessibilityLabel("Track position")
                 .accessibilityValue("\(playbackTime(position)) of \(playbackTime(duration))")
