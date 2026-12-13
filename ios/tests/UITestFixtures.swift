@@ -7,6 +7,7 @@ final class UITestFixtures {
     static var mode: String { ProcessInfo.processInfo.environment["WIIM_UI_TEST"] ?? "" }
     static let lock = NSLock()
     static var playing = true
+    static var loadingNextTrack = false
     static var position = 30
     static var volume = 25
     static var trackID = 123
@@ -99,7 +100,9 @@ final class UITestHTTP: URLProtocol {
         case "getPlayerStatusEx", "getPlayerStatus":
             UITestFixtures.reads += 1
             failure = UITestFixtures.mode == "reconnect" && UITestFixtures.reads == 1
-            reply = "{\"status\":\"\(UITestFixtures.playing ? "play" : "pause")\",\"vol\":\(UITestFixtures.volume),\"curpos\":\(UITestFixtures.position * 1000),\"totlen\":240000}"
+            let status = UITestFixtures.loadingNextTrack ? "load" : (UITestFixtures.playing ? "play" : "pause")
+            UITestFixtures.loadingNextTrack = false
+            reply = "{\"status\":\"\(status)\",\"vol\":\(UITestFixtures.volume),\"curpos\":\(UITestFixtures.position * 1000),\"totlen\":240000}"
         case "getMetaInfo":
             let info: [String: Any] = ["metaData": ["title": UITestFixtures.trackID == 123 ? "Evening Lines" : "Second track",
                 "artist": "Mira Vale", "album": "Evening Lines", "trackId": String(UITestFixtures.trackID),
@@ -107,7 +110,9 @@ final class UITestHTTP: URLProtocol {
             reply = String(data: try! JSONSerialization.data(withJSONObject: info), encoding: .utf8)!
         case "setPlayerCmd:pause": UITestFixtures.playing = false
         case "setPlayerCmd:resume": UITestFixtures.playing = true
-        case "setPlayerCmd:next": UITestFixtures.trackID = 124
+        case "setPlayerCmd:next":
+            UITestFixtures.trackID = 124
+            UITestFixtures.loadingNextTrack = UITestFixtures.mode == "lockScreen"
         case "setPlayerCmd:prev": UITestFixtures.trackID = 123
         case let value where value.hasPrefix("setPlayerCmd:vol:"): UITestFixtures.volume = Int(value.split(separator: ":").last!)!
         case let value where value.hasPrefix("setPlayerCmd:seek:"): UITestFixtures.position = Int(value.split(separator: ":").last!)!

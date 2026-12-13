@@ -53,7 +53,7 @@
 		A00000000000000000000002 /* WiiMClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000004 /* WiiMClient.swift */; };
 		A00000000000000000000020 /* Catalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000024 /* Catalog.swift */; };
 		A00000000000000000000021 /* CatalogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000025 /* CatalogView.swift */; };
-		A00000000000000000000022 /* PythonCatalog.m in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000026 /* PythonCatalog.m */; };
+		A00000000000000000000022 /* PythonCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000026 /* PythonCatalog.swift */; };
 		A00000000000000000000023 /* Python.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = A00000000000000000000028 /* Python.xcframework */; };
 		A00000000000000000000029 /* Python.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = A00000000000000000000028 /* Python.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		B00000000000000000000100 /* PlayerModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000000; };
@@ -82,8 +82,7 @@
 		A00000000000000000000006 /* WiiMTIDAL.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = WiiMTIDAL.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A00000000000000000000024 /* Catalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Catalog.swift; sourceTree = "<group>"; };
 		A00000000000000000000025 /* CatalogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogView.swift; sourceTree = "<group>"; };
-		A00000000000000000000026 /* PythonCatalog.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = PythonCatalog.m; sourceTree = "<group>"; };
-		A00000000000000000000027 /* PythonCatalog.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = PythonCatalog.h; sourceTree = "<group>"; };
+		A00000000000000000000026 /* PythonCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PythonCatalog.swift; sourceTree = "<group>"; };
 		A00000000000000000000028 /* Python.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = Python.xcframework; path = .python/Python.xcframework; sourceTree = "<group>"; };
 		B00000000000000000000000 /* PlayerModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerModel.swift; sourceTree = "<group>"; };
 		B00000000000000000000001 /* PlayerViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerViews.swift; sourceTree = "<group>"; };
@@ -123,8 +122,7 @@
 				A00000000000000000000004 /* WiiMClient.swift */,
 				A00000000000000000000024 /* Catalog.swift */,
 				A00000000000000000000025 /* CatalogView.swift */,
-				A00000000000000000000026 /* PythonCatalog.m */,
-				A00000000000000000000027 /* PythonCatalog.h */,
+				A00000000000000000000026 /* PythonCatalog.swift */,
 				A00000000000000000000005 /* Info.plist */,
 			);
 			path = WiiMTIDAL;
@@ -214,7 +212,7 @@
 				A00000000000000000000002 /* WiiMClient.swift in Sources */,
 				A00000000000000000000020 /* Catalog.swift in Sources */,
 				A00000000000000000000021 /* CatalogView.swift in Sources */,
-				A00000000000000000000022 /* PythonCatalog.m in Sources */,
+				A00000000000000000000022 /* PythonCatalog.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -259,7 +257,7 @@
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
-				SWIFT_OBJC_BRIDGING_HEADER = WiiMTIDAL/PythonCatalog.h;
+				SWIFT_INCLUDE_PATHS = "$(inherited) $(BUILT_PRODUCTS_DIR)/Python.framework/Headers";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
 			};
@@ -287,7 +285,7 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
-				SWIFT_OBJC_BRIDGING_HEADER = WiiMTIDAL/PythonCatalog.h;
+				SWIFT_INCLUDE_PATHS = "$(inherited) $(BUILT_PRODUCTS_DIR)/Python.framework/Headers";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
 			};

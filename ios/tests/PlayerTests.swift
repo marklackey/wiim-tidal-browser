@@ -12,6 +12,7 @@ private final class MockPlayer: WiiMTransport {
     var failQueue = false
     var deferredRead: CheckedContinuation<NowPlaying, Error>?
     var deferNextRead = false
+    var upcomingStatuses: [NowPlaying] = []
 
     init(_ host: String = "192.168.1.20") { address = WiiMAddress(host: host, queuePort: "49152")! }
     func nowPlaying() async throws -> NowPlaying {
@@ -20,6 +21,7 @@ private final class MockPlayer: WiiMTransport {
             return try await withCheckedThrowingContinuation { deferredRead = $0 }
         }
         if failStatus { throw URLError(.notConnectedToInternet) }
+        if !upcomingStatuses.isEmpty { status = upcomingStatuses.removeFirst() }
         return status
     }
     func control(_ command: PlayerCommand) async throws {
@@ -40,6 +42,22 @@ private final class MockPlayer: WiiMTransport {
 }
 
 final class PlayerTests: XCTestCase {
+    // Exercise the packaged interpreter without UI fixtures, a login, or a speaker.
+    func testEmbeddedCatalogHandlesRepeatedCalls() async throws {
+        let request = Data("{}".utf8)
+        let invalid = try await PythonCatalog.send("status", request: Data([0xff]))
+        let failure = try JSONDecoder().decode([String: String].self, from: invalid)
+        XCTAssertNotNil(failure["error"])
+
+        async let first = PythonCatalog.send("status", request: request)
+        async let second = PythonCatalog.send("status", request: request)
+        for response in try await [first, second] {
+            let status = try JSONDecoder().decode(TIDALCatalogClient.Status.self, from: response)
+            XCTAssertFalse(status.connected)
+            XCTAssertFalse(status.resolutionAvailable)
+        }
+    }
+
     @MainActor private func model(_ mock: MockPlayer) -> PlayerModel {
         let defaults = UserDefaults(suiteName: "PlayerTests.\(UUID())")!
         defaults.set(mock.address.host, forKey: "wiimHost")
@@ -75,6 +93,23 @@ final class PlayerTests: XCTestCase {
         XCTAssertNil(model.errorMessage)
         XCTAssertEqual(mock.commands, [.pause, .pause, .resume])
         XCTAssertTrue(mock.queued.isEmpty)
+    }
+
+    @MainActor func testLockScreenNextWaitsForPlaybackWithoutSkippingTwice() async throws {
+        let mock = MockPlayer()
+        let model = model(mock)
+        let next = NowPlaying(title: "Second track", artist: "Artist", album: "Album",
+                              status: "buffering", volume: 25, trackID: "124")
+        var playing = next
+        playing.status = "play"
+        mock.upcomingStatuses = [mock.status, next, playing]
+
+        try await LockScreenPlayer.control(.next, player: model)
+        let state = LockScreenPlayer.state(for: model)
+        XCTAssertEqual(mock.commands, [.next])
+        XCTAssertEqual(state.title, "Second track")
+        XCTAssertEqual(state.status, "Playing")
+        XCTAssertTrue(state.isPlaying)
     }
 
     @MainActor func testLockScreenDoesNotSendCommandsWhenUnavailableOrQueuePending() async {
@@ -147,6 +182,18 @@ final class PlayerTests: XCTestCase {
         await model.refresh()
         XCTAssertEqual(model.connection, .connected)
         XCTAssertTrue(model.canControl)
+    }
+
+    @MainActor func testFirstSeekIgnoresDelayedPositionWithoutResending() async {
+        let mock = MockPlayer()
+        let model = model(mock)
+        await model.refresh()
+        var settled = mock.status
+        settled.position = 120
+        mock.upcomingStatuses = [mock.status, settled]
+        await model.control(.seek(120))
+        XCTAssertEqual(model.nowPlaying?.position, 120)
+        XCTAssertEqual(mock.commands, [.seek(120)])
     }
 
     @MainActor func testSeekVolumeAndSkipUseTransportCommands() async {
@@ -266,6 +313,21 @@ final class TransportTests: XCTestCase {
         XCTAssertEqual(now.playbackLabel, "Paused")
         XCTAssertEqual(now.art?.scheme, "https")
         XCTAssertEqual(now.bitrate, "4567")
+        XCTAssertEqual(now.bitrateLabel, "4.567 Mbps")
+    }
+
+    func testBitrateUnits() {
+        var now = NowPlaying(title: nil, artist: nil, album: nil, status: nil, volume: nil)
+        XCTAssertNil(now.bitrateLabel)
+        now.bitrate = "999"
+        XCTAssertEqual(now.bitrateLabel, "999 kbps")
+        now.bitrate = "1000"
+        now.bitrateUnit = " "
+        XCTAssertEqual(now.bitrateLabel, "1 Mbps")
+        now.bitrateUnit = "kbps"
+        XCTAssertEqual(now.bitrateLabel, "1000 kbps")
+        now.bitrate = "0"
+        XCTAssertNil(now.bitrateLabel)
     }
 
     func testStatusFallbackWorksWithoutMetadataAndRejectsInvalidNumbers() async throws {

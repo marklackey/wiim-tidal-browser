@@ -18,6 +18,16 @@ final class PlayerUITests: XCTestCase {
         add(attachment)
     }
 
+    func testFirstProgressDragSeeks() {
+        let app = app()
+        let slider = app.sliders["player.progress"]
+        wait("enabled == true", slider)
+        let start = slider.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5))
+        let middle = slider.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        start.press(forDuration: 0.1, thenDragTo: middle)
+        wait("enabled == true AND (value BEGINSWITH '2:0' OR value BEGINSWITH '1:5')", slider)
+    }
+
     func testPauseResumeSkipAndMiniPlayerStayInSync() {
         let app = app()
         let playPause = app.buttons["player.playPause"]
@@ -172,6 +182,7 @@ final class PlayerUITests: XCTestCase {
         XCTAssertTrue(pause.waitForExistence(timeout: 8))
         springboard.buttons["Next track"].tap()
         XCTAssertTrue(springboard.staticTexts["Second track"].waitForExistence(timeout: 8))
+        XCTAssertTrue(pause.waitForExistence(timeout: 5), "Playback should settle without a manual refresh.")
         springboard.buttons["Refresh WiiM"].tap()
         screenshot("Lock Screen after skip", springboard)
         app.activate()

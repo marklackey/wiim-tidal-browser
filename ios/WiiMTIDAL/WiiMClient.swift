@@ -97,6 +97,18 @@ struct NowPlaying: Equatable {
     var bitrate: String? = nil
     var bitrateUnit: String? = nil
 
+    var bitrateLabel: String? {
+        guard let rate = bitrate?.trimmingCharacters(in: .whitespacesAndNewlines),
+              let value = Double(rate), value.isFinite, value > 0 else { return nil }
+        if let unit = bitrateUnit?.trimmingCharacters(in: .whitespacesAndNewlines), !unit.isEmpty {
+            return "\(rate) \(unit)"
+        }
+        // Treat unitless WiiM readings as kbps.
+        guard value >= 1000 else { return "\(rate) kbps" }
+        let mbps = (value / 1000).formatted(.number.precision(.fractionLength(0...3)))
+        return "\(mbps) Mbps"
+    }
+
     var isPlaying: Bool { ["play", "playing"].contains(status?.lowercased() ?? "") }
     var isLoading: Bool { ["load", "loading", "buffering"].contains(status?.lowercased() ?? "") }
     var playbackLabel: String {

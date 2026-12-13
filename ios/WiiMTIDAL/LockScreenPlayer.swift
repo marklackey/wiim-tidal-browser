@@ -57,7 +57,8 @@ final class LockScreenPlayer {
             return
         }
         let remaining = now.isPlaying ? max(1, (now.duration ?? 60) - now.elapsed(at: Date())) : 60
-        let content = ActivityContent(state: Self.state(for: player), staleDate: Date().addingTimeInterval(min(60, remaining)))
+        let lifetime = now.isLoading ? 5 : min(60, remaining)
+        let content = ActivityContent(state: Self.state(for: player), staleDate: Date().addingTimeInterval(lifetime))
         if let current {
             await current.update(content)
         } else if allowStart && player.isPlaying && !dismissed {
@@ -109,6 +110,15 @@ final class LockScreenPlayer {
         case .refresh: break
         }
         if player.errorMessage != nil { throw LockScreenError.unavailable }
+
+        // The new title can arrive before playback starts. Background intents have no poll loop.
+        let address = player.address
+        for delay in [400, 800, 1200] {
+            guard player.nowPlaying?.isLoading == true else { break }
+            try await Task.sleep(for: .milliseconds(delay))
+            guard player.address == address, player.canControl, player.nowPlaying?.isLoading == true else { break }
+            await player.refresh()
+        }
     }
 
     private func endAll() async {
